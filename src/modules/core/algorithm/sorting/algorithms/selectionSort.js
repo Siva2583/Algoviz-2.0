@@ -63,7 +63,7 @@ export const generateSelectionSort = (rawArray) => {
             currentStats: { ...stats }, msg: `Element ${arr[i].val} locked into its final sorted position.`
         });
     }
-    sortedIndices.push(n - 1);
+    if (n > 0) sortedIndices.push(n - 1);
 
     frames.push({
         array: cloneArray(), activeIndices: [], sortedIndices: [...sortedIndices],

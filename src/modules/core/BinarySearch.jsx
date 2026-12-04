@@ -3,6 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { generateBinarySearchAnimations } from './algorithm/sorting/algorithms/binarySearchLogic';
 import TutorialTab from './tutorials/TutorialTab';
 import { binarysearchData } from './tutorials/binarysearchData';
+import { useSmartWait } from '../../hooks/useSmartWait';
 
 const BinarySearch = () => {
   const [inputStr, setInputStr] = useState("2,4,6,8,10,12,14,16,18,20");
@@ -19,6 +20,7 @@ const BinarySearch = () => {
 
   const speedRef = useRef(600);
   const isPausedRef = useRef(false);
+  const { smartWait, beginRun } = useSmartWait(isPausedRef);
   useEffect(() => {
     if (!isVisualizing) {
       const arr = inputStr.split(',').filter(Boolean).map(Number);
@@ -58,21 +60,10 @@ const BinarySearch = () => {
     setIsPaused(isPausedRef.current);
   };
 
-  const smartWait = async (ms) => {
-    let timePassed = 0;
-    const step = 20;
-    while (timePassed < ms) {
-      while (isPausedRef.current) {
-        await new Promise(r => setTimeout(r, 50));
-      }
-      await new Promise(r => setTimeout(r, step));
-      timePassed += step;
-    }
-  };
-
   const handleVisualize = async () => {
     if (isVisualizing) return;
     
+    const runId = beginRun();
     setIsVisualizing(true);
     setIsPaused(false);
     isPausedRef.current = false;
@@ -86,7 +77,8 @@ const BinarySearch = () => {
 
     for (let i = 0; i < animations.length; i++) {
       const frame = animations[i];
-      await smartWait(speedRef.current);
+      const ok = await smartWait(speedRef.current, runId);
+      if (!ok) return;
 
       setActiveBounds({ L: frame.L, R: frame.R, M: frame.M });
       setCurrentAction(frame.type);

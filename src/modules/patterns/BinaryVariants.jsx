@@ -3,6 +3,7 @@ import React,{useState,useEffect,useRef} from 'react';
 import { generateBinaryAnimations } from '../core/algorithm/sorting/algorithms/binaryvariantslogic';
 import TutorialTab from '../core/tutorials/TutorialTab';
 import { BinaryVariantsData } from '../core/tutorials/binaryVariantsData';
+import { useSmartWait } from '../../hooks/useSmartWait';
 const BinaryVariants= ()=>{
     const [inputStr,setInputStr]=useState("2,4,6,8,10,10,12,14,16,18");
     const [targetStr,setTargetStr]=useState("10");
@@ -10,13 +11,14 @@ const BinaryVariants= ()=>{
     const [anchors, setAnchors] = useState({ leftLock: -1, rightLock: -1 });
     const [isVisualizing,setIsVisualizing]=useState(false);
     const isPausedRef=useRef(false);
+    const { smartWait, beginRun } = useSmartWait(isPausedRef);
     const [activeTabInfo,setActiveTabInfo]=useState('objective');
     const [activeTab,setActiveTab]=useState('visualize');
     const [speedDisplay,setSpeedDisplay]=useState(600);
     const speedRef=useRef(600);
     const [actionMessage,setActionMessage]=useState("AWAITING FOR THE USER TO START....");
-    const [activeBounds,setActiveBounds]=useState({L:0,M:null,R:10});
-    const [currentAction,setCurrentAction]=useState("STARTING....");
+    const [activeBounds,setActiveBounds]=useState({L:0,M:null,R:9});
+    const [currentAction,setCurrentAction]=useState("none");
     const [currentArray,setCurrentArray]=useState(inputStr.split(',').filter(Boolean).map(Number));
     useEffect( ()=>{
         if(!isVisualizing){ 
@@ -32,7 +34,7 @@ const BinaryVariants= ()=>{
 
     };
     const handleTargetChange=(e)=>{
-        const inpp=e.target.value.replace(/[^0-9,-]/g,'');
+        const inpp=e.target.value.replace(/[^0-9-]/g,'');
         setTargetStr(inpp);
 
     };
@@ -58,21 +60,9 @@ const BinaryVariants= ()=>{
     setSpeedDisplay(curspeed);
     speedRef.current=2100-curspeed;
 };
-    const smartWait=async(ms)=>{
-        let step=20;
-        let timePassed=0;
-        while(timePassed<ms){
-            while(isPausedRef.current){
-                await new Promise(r=>setTimeout(r,50));
-            }
-            await new Promise(r=>setTimeout(r,step));
-            timePassed+=step;
-
-        }
-
-    };
     const handleVisualize= async()=>{
         if(isVisualizing) return;
+        const runId = beginRun();
         setIsVisualizing(true);
         setIsPaused(false);
         isPausedRef.current = false;
@@ -85,9 +75,10 @@ const BinaryVariants= ()=>{
         const animations=generateBinaryAnimations(inputStr,targetStr);
         for(let i=0;i<animations.length;i++){ 
             const frame=animations[i];
+            const ok = await smartWait(speedRef.current, runId);
+            if (!ok) return;
             if (frame.type === 'lock_left') setAnchors(prev => ({ ...prev, leftLock: frame.index }));
             if (frame.type === 'lock_right') setAnchors(prev => ({ ...prev, rightLock: frame.index }));
-            await smartWait(speedRef.current);
             if (frame.L !== undefined) {
                 setActiveBounds({ L: frame.L, M: frame.M, R: frame.R });
             }

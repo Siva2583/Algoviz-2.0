@@ -3,6 +3,7 @@ import React,{useState,useEffect,useRef} from 'react';
 import { generatePrefix } from '../core/algorithm/sorting/algorithms/prefixSumLogic';
 import TutorialTab from '../core/tutorials/TutorialTab';
 import { prefixSumData } from '../core/tutorials/prefixSumData';
+import { useSmartWait } from '../../hooks/useSmartWait';
 const PrefixSum=()=>{
     const [inputStr,setInputStr]=useState("2,4,6,8,10,12,14");
     const [targetL,setTargetL]=useState(0);
@@ -11,6 +12,7 @@ const PrefixSum=()=>{
     const [isPaused,setIsPaused]=useState(false);
     const [isVisualizing,setIsVisualizing]=useState(false);
     const isPausedRef=useRef(false);
+    const { smartWait, beginRun } = useSmartWait(isPausedRef);
     const [activeTabInfo,setActiveTabInfo]=useState('objective');
     const [activeTab,setActiveTab]=useState('visualize');
     const [speedDisplay,setSpeedDisplay]=useState(600);
@@ -61,33 +63,25 @@ const PrefixSum=()=>{
     setSpeedDisplay(curspeed);
     speedRef.current=2100-curspeed;
 };
-    const smartWait=async(ms)=>{
-        let step=20;
-        let timePassed=0;
-        while(timePassed<ms){
-            while(isPausedRef.current){
-                await new Promise(r=>setTimeout(r,50));
-            }
-            await new Promise(r=>setTimeout(r,step));
-            timePassed+=step;
-        }
-    };
     const handleVisualize= async()=>{
       if(isVisualizing){
         return;
       }
+      const runId = beginRun();
       setActionMessage("Starting Visualization....");
       setIsVisualizing(true);
       setCurrentAction('start');
-      setCurIndex('-1');
+      setCurIndex(-1);
       setPrefixArray([]);
       const curarr=inputStr.split(',').filter(Boolean).map(Number);
       setCurrentArray(curarr);
       setIsPaused(false);
+      isPausedRef.current = false;
       const animations=generatePrefix(inputStr,targetL,targetR);
       for(let i=0;i<animations.length;i++){
         let frame=animations[i];
-        await smartWait(speedRef.current);
+        const ok = await smartWait(speedRef.current, runId);
+        if (!ok) return;
         setCurrentAction(frame.type);
         setActionMessage(frame.msg);
         if (frame.currentPrefixArray) {
@@ -111,7 +105,7 @@ const PrefixSum=()=>{
             ${isVisualizing ? 'opacity-50 cursor-not-allowed border-gray-700' : 'border-gray-600 focus:ring-cyan-500'}`}>
           </input>
           <div className="flex items-center gap-2 bg-gray-900 border border-gray-700 rounded-lg px-2">
-            <span className='text-xs font-bold text-gray-500'>Statrt Index</span>
+            <span className='text-xs font-bold text-gray-500'>Start Index</span>
             <input type='text' onChange={handleTargetLChange} aria-label="Left range index" value={targetL} placeholder='Enter start index' disabled={isVisualizing}
             className={`bg-gray-900 border px-3 py-2 rounded-lg font-mono text-cyan-300 focus:outline-none focus:ring-2 transition-all w-32
               ${isVisualizing ? 'opacity-50 cursor-not-allowed border-gray-700' : 'border-gray-600 focus:ring-cyan-500'}`}

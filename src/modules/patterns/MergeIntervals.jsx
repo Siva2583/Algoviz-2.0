@@ -3,12 +3,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import { generateMergeIntervals } from '../core/algorithm/sorting/algorithms/MergeIntervalsLogic';
 import TutorialTab from '../core/tutorials/TutorialTab';
 import { mergeIntervalsData } from '../core/tutorials/mergeIntervalsData';
+import { useSmartWait } from '../../hooks/useSmartWait';
 
 const MergeIntervals = () => {
     const [inputStr, setInputStr] = useState("[[1,3],[2,6],[8,10],[15,18]]");
     const [isPaused, setIsPaused] = useState(false);
     const [isVisualizing, setIsVisualizing] = useState(false);
+    const [inputError, setInputError] = useState("");
     const isPausedRef = useRef(false);
+    const { smartWait, beginRun } = useSmartWait(isPausedRef);
     const [activeTabInfo, setActiveTabInfo] = useState('objective');
     const [activeTab,setActiveTab]=useState('visualize');
     const [speedDisplay, setSpeedDisplay] = useState(600);
@@ -20,10 +23,23 @@ const MergeIntervals = () => {
         intervals: [], merged: [], activeId: null, compareTargetId: null, fadingId: null, stretchingId: null
     });
 
+    const isValidIntervalList = (arr) =>
+        Array.isArray(arr) &&
+        arr.every(
+            (interval) =>
+                Array.isArray(interval) &&
+                interval.length === 2 &&
+                Number.isFinite(interval[0]) &&
+                Number.isFinite(interval[1]) &&
+                interval[0] >= 0 &&
+                interval[0] <= interval[1]
+        );
+
     useEffect(() => {
         if (!isVisualizing) {
             try {
                 const arr = JSON.parse(inputStr);
+                if (!isValidIntervalList(arr)) return;
                 const initialIntervals = arr.map((interval, index) => ({
                     id: `block-${index}`,
                     start: interval[0],
@@ -40,6 +56,7 @@ const MergeIntervals = () => {
 
     const handleInputChange = (e) => {
         setInputStr(e.target.value);
+        setInputError("");
     };
 
     const generateRandom = () => {
@@ -53,6 +70,7 @@ const MergeIntervals = () => {
         }
         arr.sort(() => Math.random() - 0.5);
         setInputStr(JSON.stringify(arr));
+        setInputError("");
     };
 
     const togglePause = () => {
@@ -66,24 +84,17 @@ const MergeIntervals = () => {
         speedRef.current = 2100 - curspeed;
     };
 
-    const smartWait = async (ms) => {
-        let step = 20;
-        let timePassed = 0;
-        while(timePassed < ms) {
-            while(isPausedRef.current) {
-                await new Promise(r => setTimeout(r, 50));
-            }
-            await new Promise(r => setTimeout(r, step));
-            timePassed += step;
-        }
-    };
-
     const handleVisualize = async () => {
         if(isVisualizing) {
             return;
         }
         try {
             const parsed = JSON.parse(inputStr);
+            if (!isValidIntervalList(parsed) || parsed.length === 0) {
+                throw new Error("Use a non-empty JSON array of [start, end] non-negative numbers with start <= end.");
+            }
+            const runId = beginRun();
+            setInputError("");
             setActionMessage("Starting Visualization....");
             setIsVisualizing(true);
             setCurrentAction('start');
@@ -94,14 +105,17 @@ const MergeIntervals = () => {
             
             for(let i=0; i<animations.length; i++) {
                 let frame = animations[i];
-                await smartWait(speedRef.current);
+                const ok = await smartWait(speedRef.current, runId);
+                if (!ok) return;
                 setCurrentAction(frame.type);
                 setCurrentFrame(frame);
                 setActionMessage(frame.msg);
             }
             setIsVisualizing(false);
-        } catch {
-            alert("Invalid JSON array format. Please use [[start,end],[start,end]]");
+        } catch (err) {
+            setInputError(err instanceof SyntaxError
+                ? "Invalid JSON format. Example: [[1,3],[2,6],[8,10]]"
+                : err.message);
             setIsVisualizing(false);
         }
     }
@@ -109,6 +123,7 @@ const MergeIntervals = () => {
     const getMaxDomain = () => {
         try {
             const arr = JSON.parse(inputStr);
+            if (!isValidIntervalList(arr)) return 20;
             let max = 20;
             arr.forEach(interval => { if(interval[1] > max) max = interval[1]; });
             return max + 2;
@@ -160,6 +175,11 @@ const MergeIntervals = () => {
            </button>
         </div>
       </div>
+      {inputError && (
+        <div className="av-error mb-4" role="alert">
+          {inputError}
+        </div>
+      )}
       <div className="av-module-stage flex flex-col xl:flex-row flex-1 gap-4 overflow-hidden">
         
         <div className="w-full xl:w-3/4 bg-gray-800/40 border border-gray-700 rounded-xl p-6 flex flex-col relative overflow-y-auto">

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 
   const ArrayDisplay = ({ title, data }) => (
     <div className="flex flex-col items-center mx-2 mt-4 w-full">
@@ -22,12 +22,17 @@ const NQueensplay= () => {
   const [n, setN] = useState(4);
   const [queens, setQueens] = useState([]);
   const [errorCell, setErrorCell] = useState(null);
+  const errorTimerRef = useRef(null);
 
+  useEffect(() => () => clearTimeout(errorTimerRef.current), []);
+
+  const rows = new Array(n).fill(-1);
   const cols = new Array(n).fill(-1);
   const d1 = new Array(2 * n).fill(-1);
   const d2 = new Array(2 * n).fill(-1);
 
   queens.forEach(({ row, col }) => {
+    rows[row] = col;
     cols[col] = row;
     d1[row + col] = row;
     d2[col - row + n] = row;
@@ -41,9 +46,10 @@ const NQueensplay= () => {
       return;
     }
 
-    if (cols[col] !== -1 || d1[row + col] !== -1 || d2[col - row + n] !== -1) {
+    if (rows[row] !== -1 || cols[col] !== -1 || d1[row + col] !== -1 || d2[col - row + n] !== -1) {
       setErrorCell({ row, col });
-      setTimeout(() => setErrorCell(null), 400);
+      clearTimeout(errorTimerRef.current);
+      errorTimerRef.current = setTimeout(() => setErrorCell(null), 400);
       return;
     }
 
@@ -147,10 +153,11 @@ const NQueensplay= () => {
         </div>
       </div>
 
-      <div className="w-full grid grid-cols-1 md:grid-cols-3 gap-8 bg-slate-900/50 p-6 sm:p-8 rounded-xl border border-slate-800/80">
+      <div className="w-full grid grid-cols-1 md:grid-cols-4 gap-6 bg-slate-900/50 p-6 sm:p-8 rounded-xl border border-slate-800/80">
+        <ArrayDisplay title="Rows" data={rows} />
         <ArrayDisplay title="Columns" data={cols} />
-        <ArrayDisplay title="Major Diagonal ( \ )" data={d1} />
-        <ArrayDisplay title="Minor Diagonal ( / )" data={d2} />
+        <ArrayDisplay title="Minor Diagonal ( / )" data={d1} />
+        <ArrayDisplay title="Major Diagonal ( \ )" data={d2} />
       </div>
     </div>
   );

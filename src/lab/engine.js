@@ -77,26 +77,42 @@ export function parseInput(text) {
     throw new Error("Each number must be between −999 and 999.");
   return values;
 }
+export function validateInputArray(values) {
+  if (!Array.isArray(values) || values.length < 2 || values.length > 24)
+    throw new Error(
+      "Use 2–24 values. Small inputs keep every operation inspectable.",
+    );
+  if (values.some((n) => typeof n !== "number" || !Number.isSafeInteger(n) || Math.abs(n) > 999))
+    throw new Error("Each number must be an integer between −999 and 999.");
+  return [...values];
+}
 export function playbackReducer(state, action) {
+  const last = Math.max(0, (state.length || 0) - 1);
   switch (action.type) {
     case "load":
-      return { cursor: 0, length: action.length, playing: false };
+      return { cursor: 0, length: Math.max(0, action.length || 0), playing: false };
     case "toggle":
       return {
         ...state,
-        cursor: state.cursor === state.length - 1 ? 0 : state.cursor,
-        playing: !state.playing,
+        cursor: state.cursor === last ? 0 : state.cursor,
+        playing: state.length > 1 ? !state.playing : false,
       };
     case "tick":
       return {
         ...state,
-        cursor: Math.min(state.cursor + 1, state.length - 1),
-        playing: state.cursor + 1 < state.length - 1,
+        cursor: Math.min(state.cursor + 1, last),
+        playing: state.cursor + 1 < last,
+      };
+    case "step":
+      return {
+        ...state,
+        cursor: Math.max(0, Math.min(state.cursor + (action.delta || 0), last)),
+        playing: false,
       };
     case "seek":
       return {
         ...state,
-        cursor: Math.max(0, Math.min(action.cursor, state.length - 1)),
+        cursor: Math.max(0, Math.min(action.cursor, last)),
         playing: false,
       };
     default:

@@ -1,8 +1,12 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Link } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Link, useLocation } from "react-router-dom";
 import Overview from "../lab/Overview";
 import Shell from "../lab/Shell";
 const SortingLab = lazy(() => import("../lab/SortingLab"));
+function SortingLabRoute() {
+  const { pathname, search } = useLocation();
+  return <SortingLab key={`${pathname}${search}`} />;
+}
 const Counterexample = lazy(() => import("../lab/Counterexample"));
 const BinarySearch = lazy(() => import("../modules/core/BinarySearch"));
 const NQueens = lazy(() => import("../modules/core/Nqueens"));
@@ -39,12 +43,15 @@ export default function Home() {
         <Routes>
           <Route path="/" element={<Overview />} />
           <Route path="/library" element={<Overview library />} />
-          <Route path="/lab" element={<SortingLab />} />
+          <Route path="/lab" element={<SortingLabRoute />} />
           <Route path="/counterexample" element={<Counterexample />} />
-          <Route path="/modules/core/simple-sort" element={<SortingLab />} />
+          <Route
+            path="/modules/core/simple-sort"
+            element={<SortingLabRoute />}
+          />
           <Route
             path="/modules/core/advanced-sort"
-            element={<SortingLab key="advanced" />}
+            element={<SortingLabRoute />}
           />
           <Route
             path="/modules/core/binary-search"

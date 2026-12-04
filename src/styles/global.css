@@ -25,7 +25,7 @@ body {
   padding: 0;
   background-image: 
     radial-gradient(circle at 10% 20%, black 0%, transparent 40%),
-    radial-gradient(circle at 90% 80%,black (255, 191, 0, 0.08) 0%, transparent 40%);
+    radial-gradient(circle at 90% 80%, rgba(255, 191, 0, 0.08) 0%, transparent 40%);
   min-height: 100vh;
    background-size: 200% 200%;
   animation: gradientPulse 15s ease infinite; 

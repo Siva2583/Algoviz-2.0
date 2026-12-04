@@ -7,7 +7,7 @@ export const generateInsertionSort = (rawArray) => {
 
     const frames = [];
     const n = arr.length;
-    const sortedIndices = [0];
+    const sortedIndices = n > 0 ? [0] : [];
     let stats = { passes: 0, comps: 0, swaps: 0 };
 
     const cloneArray = () => arr.map(item => ({ ...item }));

@@ -3,6 +3,7 @@ import React,{useState,useEffect,useRef} from 'react';
 import { generateWindow } from '../core/algorithm/sorting/algorithms/SlidingWindow';
 import TutorialTab from '../core/tutorials/TutorialTab';
 import { slidingWindowData } from '../core/tutorials/slidingWindowData';
+import { useSmartWait } from '../../hooks/useSmartWait';
 const SlidingWindow=()=>{
     const [inputStr,setInputStr]=useState("4,6,2,8,10,12,14");
     const [targetsum,Settargetsum]=useState('20');
@@ -11,6 +12,7 @@ const SlidingWindow=()=>{
     const [isPaused,setIsPaused]=useState(false);
     const [isVisualizing,setIsVisualizing]=useState(false);
     const isPausedRef=useRef(false);
+    const { smartWait, beginRun } = useSmartWait(isPausedRef);
     const [activeTab,setActiveTab]=useState('visualize');
     const [activeTabInfo,setActiveTabInfo]=useState('objective');
     const [speedDisplay,setSpeedDisplay]=useState(600);
@@ -62,21 +64,11 @@ const SlidingWindow=()=>{
     setSpeedDisplay(curspeed);
     speedRef.current=2100-curspeed;
 };
-    const smartWait=async(ms)=>{
-        let step=20;
-        let timePassed=0;
-        while(timePassed<ms){
-            while(isPausedRef.current){
-                await new Promise(r=>setTimeout(r,50));
-            }
-            await new Promise(r=>setTimeout(r,step));
-            timePassed+=step;
-        }
-    };
     const handleVisualize=async()=>{
         if(isVisualizing){
                 return;
               }
+        const runId = beginRun();
         setCurrentSum(0);
         setBestSize(Number.MAX_VALUE);
         setActionMessage("Starting Visualization....");
@@ -91,7 +83,8 @@ const SlidingWindow=()=>{
         const animations=generateWindow(inputStr,targetsum);
         for(let i=0;i<animations.length;i++){
             let frame=animations[i];
-            await smartWait(speedRef.current);
+            const ok = await smartWait(speedRef.current, runId);
+            if (!ok) return;
             setCurrentAction(frame.type);
             setCurrentSum(frame.sum);
             setCurIndexa(frame.L);
@@ -116,7 +109,7 @@ const SlidingWindow=()=>{
                 </input>
                 <div className="flex items-center gap-2 bg-gray-900 border border-gray-700 rounded-lg px-2">
                     <span className='text-xs font-bold text-gray-500'>Target Sum</span>
-                    <input type='text' onChange={handleTargetSumChange} aria-label="Target sum" value={targetsum} placeholder='Enter start index' disabled={isVisualizing}
+                    <input type='text' onChange={handleTargetSumChange} aria-label="Target sum" value={targetsum} placeholder='Target sum' disabled={isVisualizing}
                     className={`bg-gray-900 border px-3 py-2 rounded-lg font-mono text-cyan-300 focus:outline-none focus:ring-2 transition-all w-32
                     ${isVisualizing ? 'opacity-50 cursor-not-allowed border-gray-700' : 'border-gray-600 focus:ring-cyan-500'}`}
                     />
@@ -162,12 +155,12 @@ const SlidingWindow=()=>{
                 <button onClick={() => setActiveTabInfo('technique')} className={`px-3 py-1 text-xs font-bold rounded transition-all ${activeTabInfo === 'technique' ? 'bg-pink-500/20 text-pink-300' : 'text-gray-500 hover:text-gray-400'}`}>Technique</button>
               </div>
               <div className="text-xs text-gray-400 leading-relaxed min-h-[40px]">
-                {activeTabInfo === 'objective' && <p><strong className="text-gray-300">Goal:</strong> To find the least size subarray who's sum results in target sum</p>}
-                {activeTabInfo === 'technique' && <p><strong className="text-gray-300">Sliding Window:</strong>Imagine a dynamic sliding window along the array such that all element's sum in the window results in target sum given.... </p>}
+                {activeTabInfo === 'objective' && <p><strong className="text-gray-300">Goal:</strong> Find the shortest contiguous subarray of positive integers whose sum is <strong className="text-cyan-400">at least</strong> the target sum.</p>}
+                {activeTabInfo === 'technique' && <p><strong className="text-gray-300">Sliding Window:</strong> Expand the right pointer to grow the window sum; whenever sum &ge; target, record the window size and shrink from the left to find a shorter qualifying window.</p>}
               </div>
             </div>
         </div>
-        {/*THE SCORE - CARD LIES HERE BITCH*/}
+        {/* Score summary */}
         <div className="flex justify-center gap-6 mb-12">
              <div className="bg-gray-900 border border-gray-700 px-6 py-3 rounded-xl flex flex-col items-center shadow-lg">
                 <span className="text-xs text-gray-500 font-bold tracking-widest">TARGET</span>
@@ -255,9 +248,7 @@ const SlidingWindow=()=>{
                 </div>
                 
                 <div className={`transition-all duration-300 px-2 py-1 my-1 rounded ${currentAction === 'record_best' ? 'bg-green-500/10 border-l-2 border-green-400 text-green-200' : 'pl-3'}`}>
-                    &nbsp;&nbsp;&nbsp;&nbsp;<span className="text-pink-500">if</span> (sum === target) {"{"}<br/>
-                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;mini = Math.min(mini, R - L + 1);<br/>
-                    &nbsp;&nbsp;&nbsp;&nbsp;{"}"}
+                    &nbsp;&nbsp;&nbsp;&nbsp;mini = Math.min(mini, R - L + 1);
                 </div>
                 
                 <div className={`transition-all duration-300 px-2 py-1 my-1 rounded ${currentAction === 'shrink_left' ? 'bg-red-500/10 border-l-2 border-red-400 text-red-200' : 'pl-3'}`}>

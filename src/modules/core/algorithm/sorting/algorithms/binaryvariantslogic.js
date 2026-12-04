@@ -1,7 +1,28 @@
 export const generateBinaryAnimations = (inputStr, targetStr) => {
   const animations = [];
-  const arr = inputStr.split(',').filter(Boolean).map(Number);
-  const target = Number(targetStr);
+  const tokens = String(inputStr).split(',').map((s) => s.trim()).filter(Boolean);
+  const arr = tokens.map(Number);
+  const target = Number(String(targetStr).trim());
+  if (!arr.length || arr.some((n) => !Number.isFinite(n)) || !String(targetStr).trim() || !Number.isFinite(target)) {
+    return [{
+      type: 'not_found',
+      L: 0,
+      R: Math.max(0, arr.length - 1),
+      M: null,
+      message: 'Enter a valid sorted list of numbers and a numeric target.'
+    }];
+  }
+  for (let i = 1; i < arr.length; i++) {
+    if (arr[i] < arr[i - 1]) {
+      return [{
+        type: 'not_found',
+        L: 0,
+        R: arr.length - 1,
+        M: null,
+        message: 'Input array must be sorted in ascending order for Binary Search.'
+      }];
+    }
+  }
 
   let leftLock = -1;
   let rightLock = -1;

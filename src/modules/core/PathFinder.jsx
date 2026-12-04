@@ -217,14 +217,6 @@ const Pathfinder = () => {
                                         <span className="text-yellow-400 font-bold">Efficiency:</span> Terrible for routing. Visualized here to demonstrate how recursive backtracking navigates mazes.
                                     </>
                                 )}
-                                {selectedAlgo === 'dijkstra' && (
-                                    <>
-                                        <span className="text-pink-400 font-bold block mb-2">Dijkstra's Algorithm (Min-Heap)</span>
-                                        The foundation of modern GPS. Prioritizes exploring nodes that are mathematically closest to the start. <br/><br/>
-                                        <span className="text-green-400 font-bold">Guarantee:</span> Always finds the shortest path. <br/><br/>
-                                        <span className="text-gray-400 font-bold italic">*In an unweighted grid without traffic costs, this behaves identically to BFS.*</span>
-                                    </>
-                                )}
                             </div>
                         </div>
                     </div>

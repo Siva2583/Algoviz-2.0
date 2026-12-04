@@ -3,6 +3,7 @@ import React, { useState, useRef } from 'react';
 import { generateFastSlowAnimations } from '../core/algorithm/sorting/algorithms/fastSlowLogic';
 import TutorialTab from '../core/tutorials/TutorialTab';
 import { fastSlowData } from '../core/tutorials/fastslowpointerData';
+import { useSmartWait } from '../../hooks/useSmartWait';
 
 const FastSlowPointers = () => {
   const [inputStr, setInputStr] = useState("0,1,0,3,12,0,8");
@@ -18,6 +19,7 @@ const FastSlowPointers = () => {
  
   const speedRef = useRef(600);
   const isPausedRef = useRef(false);
+  const { smartWait, beginRun } = useSmartWait(isPausedRef);
 
   const handleInputChange = (e) => {
     const val = e.target.value.replace(/[^0-9,]/g, '');
@@ -29,7 +31,7 @@ const FastSlowPointers = () => {
     const arr = Array.from({ length: 8 }, () => (Math.random() > 0.5 ? 0 : Math.floor(Math.random() * 99) + 1));
     const newStr = arr.join(',');
     setInputStr(newStr);
-    setCurrentArray(arr);
+    setCurrentArray(arr.map(String));
   };
 
   const handleSpeedChange = (e) => {
@@ -43,21 +45,10 @@ const FastSlowPointers = () => {
     setIsPaused(isPausedRef.current);
   };
 
-  const smartWait = async (ms) => {
-    let timePassed = 0;
-    const step = 20;
-    while (timePassed < ms) {
-      while (isPausedRef.current) {
-        await new Promise(r => setTimeout(r, 50));
-      }
-      await new Promise(r => setTimeout(r, step));
-      timePassed += step;
-    }
-  };
-
   const handleVisualize = async () => {
     if (isVisualizing) return;
     
+    const runId = beginRun();
     setIsVisualizing(true);
     setIsPaused(false);
     isPausedRef.current = false;
@@ -70,7 +61,8 @@ const FastSlowPointers = () => {
 
     for (let i = 0; i < animations.length; i++) {
       const frame = animations[i];
-      await smartWait(speedRef.current);
+      const ok = await smartWait(speedRef.current, runId);
+      if (!ok) return;
 
       setActivePointers({ slow: frame.slow, fast: frame.fast });
       setCurrentAction(frame.type);
@@ -81,7 +73,8 @@ const FastSlowPointers = () => {
       }
     }
 
-    await smartWait(speedRef.current);
+    const ok = await smartWait(speedRef.current, runId);
+    if (!ok) return;
     setCurrentAction('complete');
     setIsVisualizing(false);
     setActivePointers({ slow: null, fast: null });

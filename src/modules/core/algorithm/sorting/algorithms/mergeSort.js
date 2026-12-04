@@ -84,6 +84,17 @@ export const generateMergeSort = (rawArray) => {
         let rightIdx = mid - low + 1;
         let k = low;
 
+        const placeFromBuffer = (item, targetIdx) => {
+            const srcIdx = arr.findIndex((el, idx) => idx >= targetIdx && el.id === item.id);
+            const moved = { ...item, yOffset: 0 };
+            if (srcIdx > targetIdx) {
+                for (let idx = srcIdx; idx > targetIdx; idx--) {
+                    arr[idx] = arr[idx - 1];
+                }
+            }
+            arr[targetIdx] = moved;
+        };
+
         while (leftIdx <= mid - low && rightIdx <= high - low) {
             stats.comps++;
             const actualLeftIdx = low + leftIdx;
@@ -97,8 +108,7 @@ export const generateMergeSort = (rawArray) => {
 
             if (tempArr[leftIdx].val <= tempArr[rightIdx].val) {
                 stats.swaps++; 
-                arr[k] = tempArr[leftIdx];
-                arr[k].yOffset = 0;
+                placeFromBuffer(tempArr[leftIdx], k);
                 
                 frames.push({
                     array: cloneArray(), activeIndices: [k], sortedIndices: [...sortedIndices],
@@ -108,8 +118,7 @@ export const generateMergeSort = (rawArray) => {
                 leftIdx++;
             } else {
                 stats.swaps++;
-                arr[k] = tempArr[rightIdx];
-                arr[k].yOffset = 0; 
+                placeFromBuffer(tempArr[rightIdx], k);
                 
                 frames.push({
                     array: cloneArray(), activeIndices: [k], sortedIndices: [...sortedIndices],
@@ -132,8 +141,7 @@ export const generateMergeSort = (rawArray) => {
 
         while (leftIdx <= mid - low) {
             stats.swaps++;
-            arr[k] = tempArr[leftIdx];
-            arr[k].yOffset = 0;
+            placeFromBuffer(tempArr[leftIdx], k);
             frames.push({
                 array: cloneArray(), activeIndices: [k], sortedIndices: [...sortedIndices],
                 isSwapping: true, pivotIndex: null, subArrayRange: [low, high], codeLine: 'write_rem',
@@ -145,8 +153,7 @@ export const generateMergeSort = (rawArray) => {
 
         while (rightIdx <= high - low) {
             stats.swaps++;
-            arr[k] = tempArr[rightIdx];
-            arr[k].yOffset = 0;
+            placeFromBuffer(tempArr[rightIdx], k);
             frames.push({
                 array: cloneArray(), activeIndices: [k], sortedIndices: [...sortedIndices],
                 isSwapping: true, pivotIndex: null, subArrayRange: [low, high], codeLine: 'write_rem',
@@ -161,7 +168,9 @@ export const generateMergeSort = (rawArray) => {
         }
     }
 
-    mergeSortHelper(0, n - 1);
+    if (n > 0) {
+        mergeSortHelper(0, n - 1);
+    }
 
     frames.push({
         array: cloneArray(), activeIndices: [], sortedIndices: [...Array(n).keys()],

@@ -3,12 +3,14 @@ import React, { useState, useEffect, useRef } from 'react';
 import { generatePostOrder, generateInOrder, generatePreOrder } from './algorithm/sorting/algorithms/treeTraversalsLogic';
 import TutorialTab from './tutorials/TutorialTab';
 import { treeTraversalData } from './tutorials/treeTraversalData';
+import { useSmartWait } from '../../hooks/useSmartWait';
 const TreeTraversal = () => {
     const [inputStr, setInputStr] = useState("10,5,15,2,7,12,20"); 
     const [selectedAlgo, setSelectedAlgo] = useState("inorder");
     const [isPaused, setIsPaused] = useState(false);
     const [isVisualizing, setIsVisualizing] = useState(false);
     const isPausedRef = useRef(false);
+    const { smartWait, beginRun } = useSmartWait(isPausedRef);
     const [speedDisplay, setSpeedDisplay] = useState(600);
     const speedRef = useRef(600);
     const [actionMessage, setActionMessage] = useState("AWAITING FOR THE USER TO START....");
@@ -57,19 +59,10 @@ const TreeTraversal = () => {
         speedRef.current = 2100 - curspeed;
     };
 
-    const smartWait = async (ms) => {
-        let step = 20;
-        let timePassed = 0;
-        while(timePassed < ms) {
-            while(isPausedRef.current) await new Promise(r => setTimeout(r, 50));
-            await new Promise(r => setTimeout(r, step));
-            timePassed += step;
-        }
-    };
-
     const handleVisualize = async () => {
         if(isVisualizing) return;
         
+        const runId = beginRun();
         setIsVisualizing(true);
         setIsPaused(false);
         isPausedRef.current = false;
@@ -84,7 +77,8 @@ const TreeTraversal = () => {
 
         
         for(let i=0; i<animations.length; i++) {
-            await smartWait(speedRef.current);
+            const ok = await smartWait(speedRef.current, runId);
+            if (!ok) return;
             setCurrentFrame(animations[i]);
             setActionMessage(animations[i].msg);
             if (animations[i].currentStats) setStats(animations[i].currentStats);
