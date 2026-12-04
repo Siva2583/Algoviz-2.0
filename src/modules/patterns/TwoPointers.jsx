@@ -3,6 +3,7 @@ import React, { useState, useRef } from 'react';
 import { generateTwoPointersAnimations } from '../core/algorithm/sorting/algorithms/twoPointersLogic';
 import TutorialTab from '../core/tutorials/TutorialTab';
 import { twoPointersData } from '../core/tutorials/twopointersData';
+import { useSmartWait } from '../../hooks/useSmartWait';
 
 const TwoPointers = () => {
   const [inputStr, setInputStr] = useState("ALGORITHM");
@@ -16,6 +17,7 @@ const TwoPointers = () => {
   const [currentAction, setCurrentAction] = useState('none');
   const [actionMessage, setActionMessage] = useState('AWAITING EXECUTION...');
   const isPausedRef = useRef(false);
+  const { smartWait, beginRun } = useSmartWait(isPausedRef);
   const handleInputChange = (e) => {
     const val = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 12);
     setInputStr(val);
@@ -44,21 +46,10 @@ const TwoPointers = () => {
     setIsPaused(isPausedRef.current);
   };
 
-  const smartWait = async (ms) => {
-    let timePassed = 0;
-    const step = 20;
-    while (timePassed < ms) {
-      while (isPausedRef.current) {
-        await new Promise(r => setTimeout(r, 50));
-      }
-      await new Promise(r => setTimeout(r, step));
-      timePassed += step;
-    }
-  };
-
   const handleVisualize = async () => {
     if (isVisualizing) return;
     
+    const runId = beginRun();
     setIsVisualizing(true);
     setIsPaused(false);
     isPausedRef.current = false;
@@ -72,7 +63,8 @@ const TwoPointers = () => {
     for (let i = 0; i < animations.length; i++) {
       const frame = animations[i];
       
-      await smartWait(speedRef.current);
+      const ok = await smartWait(speedRef.current, runId);
+      if (!ok) return;
 
       if (frame.type === 'select') {
         setActivePointers({ L: frame.L, R: frame.R });
@@ -96,7 +88,8 @@ const TwoPointers = () => {
       }
     }
 
-    await smartWait(speedRef.current);
+    const ok = await smartWait(speedRef.current, runId);
+    if (!ok) return;
     setCurrentAction('none');
     setIsVisualizing(false);
     setActivePointers({ L: null, R: null });

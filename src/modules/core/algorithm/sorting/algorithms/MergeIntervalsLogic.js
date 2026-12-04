@@ -1,4 +1,27 @@
 export const generateMergeIntervals = (rawIntervals) => {
+    if (!Array.isArray(rawIntervals)) {
+        throw new Error("Intervals must be an array of [start, end] pairs.");
+    }
+    if (rawIntervals.length === 0) {
+        return [{
+            type: "complete",
+            msg: "No intervals to merge.",
+            intervals: [],
+            merged: []
+        }];
+    }
+    for (const interval of rawIntervals) {
+        if (
+            !Array.isArray(interval) ||
+            interval.length !== 2 ||
+            !Number.isFinite(interval[0]) ||
+            !Number.isFinite(interval[1]) ||
+            interval[0] > interval[1]
+        ) {
+            throw new Error("Each interval must be [start, end] with finite numbers where start <= end.");
+        }
+    }
+
     // 1. Assign unique IDs to track DOM elements during sorting and melding
     let intervals = rawIntervals.map((interval, index) => ({
         id: `block-${index}`,

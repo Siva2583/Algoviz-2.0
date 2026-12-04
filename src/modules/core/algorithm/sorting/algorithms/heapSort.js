@@ -32,14 +32,18 @@ export const generateHeapSort = (rawArray) => {
             currentStats: { ...stats }, msg: `${phaseMsg}: Evaluating Parent [${arr[i].val}] at index ${i}.`
         });
 
-        stats.comps++;
-        if (left < size && arr[left].val > arr[maxIdx].val) {
-            maxIdx = left;
+        if (left < size) {
+            stats.comps++;
+            if (arr[left].val > arr[maxIdx].val) {
+                maxIdx = left;
+            }
         }
 
-        stats.comps++;
-        if (right < size && arr[right].val > arr[maxIdx].val) {
-            maxIdx = right;
+        if (right < size) {
+            stats.comps++;
+            if (arr[right].val > arr[maxIdx].val) {
+                maxIdx = right;
+            }
         }
 
         frames.push({
@@ -109,7 +113,7 @@ export const generateHeapSort = (rawArray) => {
 
         heapify(i, 0, 'Extracting');
     }
-    sortedIndices.push(0);
+    if (n > 0) sortedIndices.push(0);
 
     frames.push({
         array: cloneArray(), activeIndices: [], sortedIndices: [...Array(n).keys()],

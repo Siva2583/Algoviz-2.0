@@ -55,7 +55,7 @@ export const PATTERN_MODULES = [
   { 
     id: 7, 
     title: "Two Pointers", 
-    desc: "Palindrome & convergence", 
+    desc: "String reversal & convergence", 
     category: "Arrays", 
     difficulty: "Medium", 
     path: "/modules/patterns/two-pointers" 

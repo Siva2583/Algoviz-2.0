@@ -1,6 +1,17 @@
 export const generateFastSlowAnimations = (inputStr) => {
   const animations = [];
-  let arr = inputStr.split(',');
+  let arr = String(inputStr)
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (!arr.length || arr.some((s) => !Number.isFinite(Number(s)))) {
+    return [{
+      type: 'complete',
+      slow: null,
+      fast: null,
+      message: 'Enter valid numbers separated by commas.'
+    }];
+  }
   let slow = 0;
 
   for (let fast = 0; fast < arr.length; fast++) {
@@ -11,7 +22,7 @@ export const generateFastSlowAnimations = (inputStr) => {
       message: `Evaluating index ${fast}: [ ${arr[fast]} ]`
     });
 
-    if (arr[fast] !== '0') {
+    if (Number(arr[fast]) !== 0) {
       if (slow !== fast) {
         const temp = arr[slow];
         arr[slow] = arr[fast];

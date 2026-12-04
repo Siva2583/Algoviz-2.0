@@ -1,4 +1,7 @@
 export function nQueensAnimation(n) {
+  if (!Number.isInteger(n) || n < 1 || n > 10) {
+    return [{ type: 'no_solution' }];
+  }
   const animations = [];
   const cols = new Array(n).fill(-1);
   const d1 = new Array(2 * n).fill(-1);
@@ -55,6 +58,7 @@ export function nQueensAnimation(n) {
     return false;
   }
 
-  solve(0);
+  const solved = solve(0);
+  animations.push({ type: solved ? 'solved' : 'no_solution' });
   return animations;
 }

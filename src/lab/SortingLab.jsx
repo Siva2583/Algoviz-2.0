@@ -17,7 +17,13 @@ import Shell from "./Shell";
 import TutorialTab from "../modules/core/tutorials/TutorialTab";
 import { simpleSortData } from "../modules/core/tutorials/simplesortData";
 import { sortingData } from "../modules/core/tutorials/sortingTutorialsData";
-import { algorithms, parseInput, playbackReducer, makeDataset } from "./engine";
+import {
+  algorithms,
+  parseInput,
+  validateInputArray,
+  playbackReducer,
+  makeDataset,
+} from "./engine";
 
 function ArrayView({ frame, compact = false }) {
   const max = Math.max(1, ...frame.array.map((x) => Math.abs(x.val)));
@@ -68,6 +74,9 @@ export default function SortingLab() {
   const [algo, setAlgo] = useState(initial);
   const [text, setText] = useState("38, 66, 12, 85, 24, 57, 43, 19");
   const [input, setInput] = useState([38, 66, 12, 85, 24, 57, 43, 19]);
+  const [frames, setFrames] = useState(() =>
+    algorithms[initial].run([38, 66, 12, 85, 24, 57, 43, 19]),
+  );
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [speed, setSpeed] = useState(160);
@@ -81,16 +90,21 @@ export default function SortingLab() {
       );
       return Array.isArray(data)
         ? data
-            .filter(
-              (x) => x && Object.hasOwn(algorithms, x.algorithm) && Array.isArray(x.input),
-            )
+            .filter((x) => {
+              if (!x || !Object.hasOwn(algorithms, x.algorithm)) return false;
+              try {
+                validateInputArray(x.input);
+                return true;
+              } catch {
+                return false;
+              }
+            })
             .slice(0, 6)
         : [];
     } catch {
       return [];
     }
   });
-  const frames = useMemo(() => algorithms[algo].run(input), [algo, input]);
   const otherFrames = useMemo(
     () => (compare ? algorithms[other].run(input) : []),
     [compare, other, input],
@@ -124,23 +138,25 @@ export default function SortingLab() {
       }
       if (e.key === "ArrowRight") {
         e.preventDefault();
-        dispatch({ type: "seek", cursor: cursor + 1 });
+        dispatch({ type: "step", delta: 1 });
       }
       if (e.key === "ArrowLeft") {
         e.preventDefault();
-        dispatch({ type: "seek", cursor: cursor - 1 });
+        dispatch({ type: "step", delta: -1 });
       }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [cursor]);
+  }, []);
   function load(values, algorithm = algo) {
+    const nextFrames = algorithms[algorithm].run(values);
     setInput(values);
     setText(values.join(", "));
     setAlgo(algorithm);
+    setFrames(nextFrames);
     dispatch({
       type: "load",
-      length: algorithms[algorithm].run(values).length,
+      length: nextFrames.length,
     });
     setError("");
     setNotice("");
@@ -167,7 +183,7 @@ export default function SortingLab() {
         !Array.isArray(data.input)
       )
         throw new Error("Not a supported AlgoViz experiment.");
-      const values = parseInput(data.input.join(","));
+      const values = validateInputArray(data.input);
       load(values, data.algorithm);
       dispatch({
         type: "seek",
@@ -198,9 +214,10 @@ export default function SortingLab() {
   const meta = algorithms[algo],
     stats = frame.currentStats || {},
     last = frames.at(-1).currentStats;
-  const compareCursor = otherFrames.length
-    ? Math.round((cursor / (frames.length - 1)) * (otherFrames.length - 1))
-    : 0;
+  const compareCursor =
+    otherFrames.length && frames.length > 1
+      ? Math.round((cursor / (frames.length - 1)) * (otherFrames.length - 1))
+      : 0;
   return (
     <Shell>
       <main className="av-page av-workspace">
@@ -257,7 +274,7 @@ export default function SortingLab() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               aria-describedby="input-help"
-              maxLength={150}
+              maxLength={240}
             />
           </label>
           <button className="av-button primary" type="submit">
@@ -559,7 +576,7 @@ export default function SortingLab() {
                 key={i}
                 onClick={() => {
                   try {
-                    const values = parseInput(item.input.join(","));
+                    const values = validateInputArray(item.input);
                     load(values, item.algorithm);
                     dispatch({
                       type: "seek",

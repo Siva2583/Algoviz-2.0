@@ -30,14 +30,14 @@ export const generatePrefix=(inputStr,targetStrL,targetStrR)=>{
             type:'calc_sum',
             activeIndex:i,
             currentPrefixArray:[...prefixarr],
-            msg:`Calculating curent prefix sum ${prefixarr[i-1]} +  ${curarr[i]}`
+            msg:`Calculating current prefix sum ${prefixarr[i-1]} +  ${curarr[i]}`
         });
         prefixarr[i]=prefixarr[i-1]+curarr[i];
         animations.push({
             type:'commit_sum',
             activeIndex:i,
             currentPrefixArray:[...prefixarr],
-            msg:`Curent prefix sum : ${prefixarr[i]}`
+            msg:`Current prefix sum : ${prefixarr[i]}`
         });
         
     }

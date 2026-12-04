@@ -203,7 +203,7 @@ On smaller screens, navigation remains visible, the N-Queens board appears befor
 | **Pathfinder** | BFS and DFS on a grid with editable walls |
 | **Tree Traversals** | Preorder, inorder, and postorder |
 | **N-Queens** | Backtracking visualization and an interactive placement board |
-| **Two Pointers** | String/palindrome-style converging-pointer checks |
+| **Two Pointers** | Converging-pointer in-place string reversal |
 | **Fast & Slow Pointers** | Move Zeroes using read/write-style pointers |
 | **Binary Search Variants** | First and last occurrence |
 | **Prefix Sum** | Prefix construction and inclusive range-sum queries |

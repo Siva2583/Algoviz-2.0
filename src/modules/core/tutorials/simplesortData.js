@@ -19,7 +19,7 @@ export const simpleSortData = {
             { step: "Compare 8 & 2 -> Swap.", state: "[3, 5, 4, 2 | 8] (8 is locked)" }
         ],
         pseudo: `function bubbleSort(arr):\n  n = arr.length\n  for i from 0 to n - 1:\n    swapped = false\n    \n    // Last i elements are already in place\n    for j from 0 to n - i - 2:\n      if arr[j] > arr[j + 1]:\n        swap(arr[j], arr[j + 1])\n        swapped = true\n        \n    // If no two elements were swapped, array is sorted\n    if not swapped:\n      break`,
-        memory: "Bubble Sort operates entirely In-Place. It only requires a single temporary variable to handle the swapping process, meaning its memory footprint never scales with the size of the input.",
+        memory: "Bubble Sort operates entirely In-Place. It only requires a single temporary variable to handle the swapping process, meaning its memory footprint never scales with the size of the input. Note: the Sorting Laboratory visualizer runs all passes without the early-exit `swapped` shortcut so every pass can be inspected.",
         time: "O(N²) Worst | O(N) Best",
         space: "O(1)",
         pattern: [
@@ -93,7 +93,7 @@ export const simpleSortData = {
             { step: "Insert Key (2).", state: "Array: [2, 3, 4, 10]" }
         ],
         pseudo: `function insertionSort(arr):\n  n = arr.length\n  \n  for i from 1 to n - 1:\n    key = arr[i]\n    j = i - 1\n    \n    // Move elements greater than key to one position ahead\n    while j >= 0 and arr[j] > key:\n      arr[j + 1] = arr[j]\n      j = j - 1\n      \n    arr[j + 1] = key`,
-        memory: "Insertion Sort is In-Place. It uses a single variable `key` to hold the value being evaluated while the array shifts around it.",
+        memory: "Insertion Sort is In-Place. It uses a single variable `key` to hold the value being evaluated while the array shifts around it. Note: the Sorting Laboratory visualizer animates each shift as an adjacent swap so individual block movements remain easy to follow.",
         time: "O(N²) Worst | O(N) Best",
         space: "O(1)",
         pattern: [

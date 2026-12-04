@@ -91,9 +91,9 @@ export const sortingData = {
             { step: "Heapify Root (1).", state: "Array: [5, 4, 3, 1 | 10]" }
         ],
         pseudo: `function heapSort(arr):\n  n = arr.length\n  \n  // Build Max-Heap\n  for i = Math.floor(n / 2) - 1 down to 0:\n    heapify(arr, n, i)\n    \n  // Extract elements one by one\n  for i = n - 1 down to 1:\n    swap(arr[0], arr[i])\n    heapify(arr, i, 0) // Sink down the new root\n\nfunction heapify(arr, size, rootIndex):\n  largest = rootIndex\n  left = 2 * rootIndex + 1\n  right = 2 * rootIndex + 2\n  \n  if left < size and arr[left] > arr[largest]: largest = left\n  if right < size and arr[right] > arr[largest]: largest = right\n  \n  if largest != rootIndex:\n    swap(arr[rootIndex], arr[largest])\n    heapify(arr, size, largest)`,
-        memory: "Heap Sort is strictly O(1) auxiliary space. The ingenious part of the algorithm is that it uses mathematical formulas (2i+1, 2i+2) to navigate the array as if it were a tree, meaning no actual node objects or pointers need to be created in memory.",
+        memory: "Iterative Heap Sort is O(1) auxiliary space because array index math (2i+1, 2i+2) represents the tree in-place. Note: the visualizer's recursive `heapify` implementation uses O(log N) call-stack space.",
         time: "O(N log N)",
-        space: "O(1)",
+        space: "O(1) iterative / O(log N) recursive",
         pattern: [
             "Finding the Top K elements in a streaming dataset.",
             "When you need guaranteed O(N log N) performance with zero memory overhead.",

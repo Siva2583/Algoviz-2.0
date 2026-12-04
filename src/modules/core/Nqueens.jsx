@@ -4,6 +4,7 @@ import { nQueensAnimation } from './algorithm/sorting/algorithms/nQueens';
 import NQueensplay from '../../components/NQueensplay';
 import { nQueensData } from './tutorials/nqueensData';
 import TutorialTab from './tutorials/TutorialTab';
+import { useSmartWait } from '../../hooks/useSmartWait';
 
 const NQueens = () => {
   const [mainTab, setMainTab] = useState('visualize'); 
@@ -14,19 +15,31 @@ const NQueens = () => {
   const [isPaused, setIsPaused] = useState(false);
   const isPausedRef = useRef(false);
   const speedRef = useRef(600);
+  const highlightTimersRef = useRef([]);
+  const { smartWait, beginRun, cancelRun } = useSmartWait(isPausedRef);
   const [currentAction, setCurrentAction] = useState('none');
   const [isVisualizing, setIsVisualizing] = useState(false);
   const [logs, setLogs] = useState(["Select size and start!"]);
 
+  const clearHighlightTimers = useCallback(() => {
+    highlightTimersRef.current.forEach(clearTimeout);
+    highlightTimersRef.current = [];
+  }, []);
+
+  useEffect(() => clearHighlightTimers, [clearHighlightTimers]);
+
   const resetBoard = useCallback(() => {
-    const newBoard = Array(gridSize).fill().map(() => Array(gridSize).fill({
+    cancelRun();
+    clearHighlightTimers();
+    const safeSize = Math.min(8, Math.max(4, Number.isInteger(gridSize) ? gridSize : 4));
+    const newBoard = Array(safeSize).fill().map(() => Array(safeSize).fill({
       hasQueen: false,
       status: 'default'
     }));
     setBoard(newBoard);
     setLogs(["Select size and start!"]);
     setCurrentAction('none');
-  }, [gridSize]);
+  }, [gridSize, cancelRun, clearHighlightTimers]);
 
   useEffect(() => { resetBoard(); }, [resetBoard]);
 
@@ -37,48 +50,63 @@ const NQueens = () => {
   
   const updateCell = (row, col, updates) => {
     setBoard(prev => {
+      if (!prev[row] || !prev[row][col]) return prev;
       const newBoard = prev.map(r => r.slice());
       newBoard[row][col] = { ...newBoard[row][col], ...updates };
       return newBoard;
     });
   };
 
-  const smartWait = async (ms) => {
-    let timePassed = 0;
-    const step = 20;
-    
-    while (timePassed < ms) {
-      while (isPausedRef.current) {
-        await new Promise(resolve => setTimeout(resolve, 50));
-      }
-      await new Promise(resolve => setTimeout(resolve, step));
-      timePassed += step;
-    }
+  const scheduleHighlight = (fn, delay) => {
+    const id = setTimeout(fn, delay);
+    highlightTimersRef.current.push(id);
   };
+
   const handleSpeedChange = (e) => {
         const curspeed = Number(e.target.value);
         setSpeed(curspeed);
         speedRef.current = 2300 - curspeed;
     };
 
+  const handleGridSizeChange = (e) => {
+    const parsed = parseInt(e.target.value, 10);
+    if (Number.isNaN(parsed)) return;
+    setGridSize(Math.min(8, Math.max(4, parsed)));
+  };
+
   const handleVisualize = async () => {
     if (isVisualizing) return;
+    const safeSize = Math.min(8, Math.max(4, Number.isInteger(gridSize) ? gridSize : 4));
     setIsVisualizing(true);
+    setIsPaused(false);
+    isPausedRef.current = false;
     resetBoard();
+    const runId = beginRun();
     setLogs(["Calculating..."]); 
 
-    const animations = nQueensAnimation(gridSize);
+    const animations = nQueensAnimation(safeSize);
+    let foundSolution = false;
     
     for (let i = 0; i < animations.length; i++) {
       const { type, row, col, conflictRow, conflictCol, conflictType } = animations[i];
       
-      await smartWait(speedRef.current);
+      if (type === 'solved') {
+        foundSolution = true;
+        break;
+      }
+      if (type === 'no_solution') {
+        foundSolution = false;
+        break;
+      }
+
+      const ok = await smartWait(speedRef.current, runId);
+      if (!ok) return;
 
       if (type === 'inspect') {
         setCurrentAction('inspect');
         setLogs(prev => [...prev, `🔍 Inspecting [${row}, ${col}]...`]);
         updateCell(row, col, { status: 'inspect' });
-        setTimeout(() => updateCell(row, col, { status: 'default' }), speedRef.current * 1.2);
+        scheduleHighlight(() => updateCell(row, col, { status: 'default' }), speedRef.current * 1.2);
         
       } 
       else if (type === 'conflict') {
@@ -87,7 +115,7 @@ const NQueens = () => {
         updateCell(row, col, { status: 'conflict' });
         updateCell(conflictRow, conflictCol, { status: 'attacker' });
         
-        setTimeout(() => {
+        scheduleHighlight(() => {
           updateCell(row, col, { status: 'default' });
           updateCell(conflictRow, conflictCol, { status: 'safe' });
         }, speedRef.current * 0.8);
@@ -103,7 +131,12 @@ const NQueens = () => {
         updateCell(row, col, { hasQueen: false, status: 'default' });
       }
     }
-    setLogs(prev => [...prev, `🎉 Solution Found for N=${gridSize}!`]);
+    setLogs(prev => [
+      ...prev,
+      foundSolution
+        ? `🎉 Solution Found for N=${safeSize}!`
+        : `No solution exists for N=${safeSize}.`
+    ]);
     setIsVisualizing(false);
     setCurrentAction('none');
   };
@@ -122,7 +155,7 @@ const NQueens = () => {
                                 max="8"
                                 disabled={isVisualizing}
                                 aria-label="Board size" value={gridSize}
-                                onChange={(e) => setGridSize(Number(e.target.value))}
+                                onChange={handleGridSizeChange}
                                 className="bg-transparent text-cyan-300 font-mono focus:outline-none w-10 font-bold text-center"
                             />
                         </div>
